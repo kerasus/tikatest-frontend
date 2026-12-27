@@ -131,6 +131,7 @@
                   :label="c.is_live_now ? 'ورود سریع' : 'دریافت لینک'"
                   dense
                   :loading="joiningRoomId === c.room_id"
+                  :disable="joiningCooldown || (joiningRoomId !== null && joiningRoomId !== c.room_id)"
                   @click="enterSkyroom(c.room_id)" />
               </q-item-section>
             </q-item>
@@ -436,9 +437,10 @@ let isMounted = false
 const stats = ref<StudentDashboardData>(getDefaultStats())
 const loading = ref(false)
 const joiningRoomId = ref<number | null>(null)
+const joiningCooldown = ref(false)
 
 async function enterSkyroom (roomId: number) {
-  if (joiningRoomId.value !== null) return
+  if (joiningRoomId.value !== null || joiningCooldown.value) return
 
   const newTab = window.open('about:blank', '_blank')
   if (!newTab) {
@@ -455,6 +457,10 @@ async function enterSkyroom (roomId: number) {
     newTab.location.replace(url)
   } catch (error) {
     newTab.close()
+    joiningCooldown.value = true
+    setTimeout(() => {
+      joiningCooldown.value = false
+    }, 4000)
     $q.notify({
       type: 'negative',
       message: error instanceof Error ? error.message : 'دریافت لینک ورود به کلاس ناموفق بود.'
