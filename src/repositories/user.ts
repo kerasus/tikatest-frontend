@@ -218,6 +218,15 @@ export default class UserAPI extends BaseAPI<UserType> {
       }
     }
   }
+
+  async resetPassword (
+    userId: number,
+    payload: { new_password: string; new_password_confirmation: string }
+  ): Promise<{ message: string }> {
+    const response = await this.getAxiosInstanceWithToken()
+      .post(this.endpoints.resetPassword(userId), payload)
+    return response.data
+  }
 }
 
 export const user = new UserAPI()
