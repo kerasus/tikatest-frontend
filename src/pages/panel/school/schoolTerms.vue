@@ -125,92 +125,192 @@
       </q-card-section>
     </q-card>
 
-    <q-dialog v-model="dialog.show">
-      <q-card style="min-width: 500px; max-width: 90vw">
-        <q-card-section>
-          <div class="text-h6">{{ dialog.title }}</div>
+    <q-dialog
+      v-model="dialog.show"
+      transition-show="scale"
+      transition-hide="scale">
+      <q-card class="term-dialog-card">
+        <q-card-section class="term-dialog-header row items-center no-wrap q-px-lg q-py-md">
+          <q-avatar
+            size="42px"
+            color="primary"
+            text-color="white"
+            :icon="dialog.edit ? 'edit_calendar' : 'event_note'" />
+          <div class="col q-px-md">
+            <div class="text-h6 text-weight-bold">{{ dialog.title }}</div>
+            <div class="text-caption text-grey-7">
+              {{
+                dialog.edit
+                  ? 'اطلاعات و بازه زمانی ترم را ویرایش کنید'
+                  : dialog.form.parent_id
+                    ? 'مشخصات زیرترم جدید را وارد کنید'
+                    : 'مشخصات ترم جدید را وارد کنید'
+              }}
+            </div>
+          </div>
+          <q-btn
+            v-close-popup
+            flat
+            round
+            dense
+            icon="close"
+            color="grey-7" />
         </q-card-section>
 
         <q-separator />
 
-        <q-card-section>
-          <q-form @submit.prevent="onSubmitDialog">
+        <q-form @submit.prevent="onSubmitDialog">
+          <q-card-section class="q-px-lg q-py-md">
             <div class="row q-col-gutter-md">
-              <div class="col-12">
+              <div class="col-12 col-sm-7">
                 <q-input
                   v-model="dialog.form.name"
-                  label="نام ترم"
+                  label="نام ترم *"
                   outlined
-                  :rules="[(v) => !!v || 'نام ترم الزامی است']" />
+                  dense
+                  :rules="[(v) => !!v || 'نام ترم الزامی است']">
+                  <template #prepend>
+                    <q-icon
+                      name="label"
+                      color="grey-6"
+                      size="20px" />
+                  </template>
+                </q-input>
               </div>
-              <div class="col-12">
+              <div class="col-12 col-sm-5">
                 <q-select
                   v-model="dialog.form.type"
-                  label="نوع ترم"
+                  label="نوع ترم *"
                   :options="termTypeOptions"
                   emit-value
                   map-options
                   option-label="label"
                   option-value="value"
                   outlined
-                  :rules="[(v) => !!v || 'نوع ترم الزامی است']" />
+                  dense
+                  :rules="[(v) => !!v || 'نوع ترم الزامی است']">
+                  <template #prepend>
+                    <q-icon
+                      name="category"
+                      color="grey-6"
+                      size="20px" />
+                  </template>
+                </q-select>
               </div>
-              <div class="col-6">
+
+              <div class="col-12 col-sm-4">
                 <q-input
                   v-model="dialog.form.academic_year"
                   label="سال تحصیلی"
                   hint="مثال: ۱۴۰۳-۱۴۰۴"
-                  outlined />
+                  outlined
+                  dense>
+                  <template #prepend>
+                    <q-icon
+                      name="school"
+                      color="grey-6"
+                      size="18px" />
+                  </template>
+                </q-input>
               </div>
-              <div class="col-6">
+              <div class="col-12 col-sm-4">
                 <q-input
                   v-model="dialog.form.season"
                   label="فصل"
                   hint="مثال: بهار، تابستان"
-                  outlined />
+                  outlined
+                  dense>
+                  <template #prepend>
+                    <q-icon
+                      name="wb_sunny"
+                      color="grey-6"
+                      size="18px" />
+                  </template>
+                </q-input>
               </div>
-              <div class="col-6">
+              <div class="col-12 col-sm-4">
                 <q-input
                   v-model.number="dialog.form.period"
                   label="دوره"
-                  hint="عدد دوره (مثلاً 1 یا 2)"
+                  hint="مثلاً 1 یا 2"
                   type="number"
-                  outlined />
-              </div>
-              <div class="col-6">
-                <q-checkbox
-                  v-model="dialog.form.is_active"
-                  label="فعال"
-                  :val="true"
-                  :unchecked-value="false"
-                  class="q-mt-sm" />
-              </div>
-              <div class="col-6">
-                <form-builder-date
-                  v-model="dialog.form.starts_at"
-                  label="تاریخ شروع" />
-              </div>
-              <div class="col-6">
-                <form-builder-date
-                  v-model="dialog.form.ends_at"
-                  label="تاریخ پایان" />
+                  outlined
+                  dense>
+                  <template #prepend>
+                    <q-icon
+                      name="tag"
+                      color="grey-6"
+                      size="18px" />
+                  </template>
+                </q-input>
               </div>
             </div>
 
-            <div class="q-mt-md">
-              <q-btn
-                type="submit"
-                color="primary"
-                :label="dialog.edit ? 'بروزرسانی' : 'ثبت'"
-                :loading="saving" />
-              <q-btn
-                flat
-                label="انصراف"
-                class="q-ml-sm"
-                @click="dialog.show = false" />
+            <div class="term-section-label row items-center text-caption text-weight-medium text-grey-7 q-mt-md q-mb-sm">
+              <q-icon
+                name="date_range"
+                size="16px"
+                color="primary" />
+              <span>بازه زمانی و وضعیت</span>
             </div>
-          </q-form>
-        </q-card-section>
+
+            <div class="row q-col-gutter-md">
+              <div class="col-12 col-sm-6">
+                <form-builder-date
+                  v-model="dialog.form.starts_at"
+                  label="تاریخ شروع"
+                  dense
+                  outlined />
+              </div>
+              <div class="col-12 col-sm-6">
+                <form-builder-date
+                  v-model="dialog.form.ends_at"
+                  label="تاریخ پایان"
+                  dense
+                  outlined />
+              </div>
+            </div>
+
+            <div class="term-status-box row items-center justify-between q-pa-sm q-px-md q-mt-md">
+              <div class="row items-center no-wrap term-status-info">
+                <q-icon
+                  :name="dialog.form.is_active ? 'check_circle' : 'pause_circle'"
+                  :color="dialog.form.is_active ? 'positive' : 'grey-5'"
+                  size="24px" />
+                <div>
+                  <div class="text-body2 text-weight-medium">وضعیت ترم</div>
+                  <div class="text-caption text-grey-6">ترم‌های فعال در انتخاب‌ها نمایش داده می‌شوند</div>
+                </div>
+              </div>
+              <q-toggle
+                v-model="dialog.form.is_active"
+                color="positive"
+                :label="dialog.form.is_active ? 'فعال' : 'غیرفعال'"
+                left-label />
+            </div>
+          </q-card-section>
+
+          <q-separator />
+
+          <q-card-actions
+            align="right"
+            class="q-px-lg q-py-md bg-grey-1">
+            <q-btn
+              flat
+              label="انصراف"
+              color="grey-8"
+              class="q-px-md"
+              @click="dialog.show = false" />
+            <q-btn
+              type="submit"
+              unelevated
+              color="primary"
+              :icon="dialog.edit ? 'save' : 'add'"
+              :label="dialog.edit ? 'بروزرسانی' : 'ثبت'"
+              :loading="saving"
+              class="q-px-lg" />
+          </q-card-actions>
+        </q-form>
       </q-card>
     </q-dialog>
 
@@ -502,5 +602,25 @@ onMounted(() => {
 .terms-tree {
   max-height: 600px;
   overflow-y: auto;
+}
+.term-dialog-card {
+  width: 620px;
+  max-width: 95vw;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.term-dialog-header {
+  background: linear-gradient(135deg, rgba(var(--q-primary-rgb, 114, 102, 232), 0.06) 0%, transparent 100%);
+}
+.term-section-label {
+  gap: 6px;
+}
+.term-status-box {
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  background-color: #fafafa;
+}
+.term-status-info {
+  gap: 10px;
 }
 </style>
