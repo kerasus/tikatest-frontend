@@ -36,6 +36,7 @@ export type BaleAdminUser = {
 
 export type SendTestTemplatePayload = {
   admin_user_id: number
+  school_id?: number | null
   variables?: Record<string, string>
 }
 

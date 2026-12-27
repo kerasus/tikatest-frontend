@@ -233,62 +233,90 @@
             icon="close" />
         </q-card-section>
 
-        <q-card-section class="q-gutter-y-md">
-          <q-banner
-            v-if="!baleAdminsLoading && baleAdmins.length === 0"
-            rounded
-            class="bg-warning text-dark">
-            <template #avatar>
-              <q-icon name="warning" />
-            </template>
-            هیچ کاربری با نقش Admin که حساب بله خود را متصل کرده باشد یافت نشد. ابتدا از پروفایل خود به بله متصل شوید.
-          </q-banner>
+        <q-card-section class="q-pt-lg">
+          <div class="q-gutter-y-md">
+            <q-banner
+              v-if="!baleAdminsLoading && baleAdmins.length === 0"
+              rounded
+              class="bg-warning text-dark">
+              <template #avatar>
+                <q-icon name="warning" />
+              </template>
+              هیچ کاربری با نقش Admin که حساب بله خود را متصل کرده باشد یافت نشد. ابتدا از پروفایل خود به بله متصل شوید.
+            </q-banner>
 
-          <q-select
-            v-model="testDialog.adminUserId"
-            outlined
-            dense
-            emit-value
-            map-options
-            :loading="baleAdminsLoading"
-            :options="baleAdminOptions"
-            label="انتخاب ادمین متصل به بله *"
-            hint="فقط کاربران دارای نقش Admin که به بله متصل هستند نمایش داده می‌شوند" />
-
-          <div v-if="testVariableKeys.length > 0">
-            <div class="text-subtitle2 text-weight-bold q-mb-sm">
-              مقادیر متغیرهای قالب
-            </div>
             <div class="row q-col-gutter-sm">
-              <div
-                v-for="item in testVariableKeys"
-                :key="item.key"
-                class="col-12 col-sm-6">
-                <q-input
-                  v-model="testDialog.variables[item.key]"
+              <div class="col-12 col-sm-6">
+                <q-select
+                  v-model="testDialog.adminUserId"
                   outlined
                   dense
-                  :label="`${item.label} (${item.key})`"
-                  :placeholder="item.example || ''" />
+                  emit-value
+                  map-options
+                  :loading="baleAdminsLoading"
+                  :options="baleAdminOptions"
+                  label="انتخاب ادمین متصل به بله *"
+                  hint="فقط کاربران دارای نقش Admin که به بله متصل هستند نمایش داده می‌شوند" />
+              </div>
+              <div class="col-12 col-sm-6">
+                <form-builder-select-school
+                  v-model:value="testDialog.schoolId"
+                  label="انتخاب مدرسه (اختیاری — نام و لوگوی مدرسه)"
+                  outlined
+                  dense
+                  clearable
+                  @update:value="onTestSchoolChange" />
               </div>
             </div>
-          </div>
 
-          <div>
-            <div class="text-subtitle2 text-weight-bold q-mb-xs">
-              پیش‌نمایش پیام در بله
+            <div v-if="testVariableKeys.length > 0">
+              <div class="text-subtitle2 text-weight-bold q-mb-sm">
+                مقادیر متغیرهای قالب
+              </div>
+              <div class="row q-col-gutter-sm">
+                <div
+                  v-for="item in testVariableKeys"
+                  :key="item.key"
+                  class="col-12 col-sm-6">
+                  <q-input
+                    v-model="testDialog.variables[item.key]"
+                    outlined
+                    dense
+                    :label="`${item.label} (${item.key})`"
+                    :placeholder="item.example || ''" />
+                </div>
+              </div>
             </div>
-            <div class="bale-preview-box q-pa-md rounded-borders">
-              <div class="text-weight-bold q-mb-sm">
-                {{ renderedTestPreview.title }}
+
+            <div>
+              <div class="text-subtitle2 text-weight-bold q-mb-xs">
+                پیش‌نمایش پیام در بله
               </div>
-              <div style="white-space: pre-line; line-height: 1.7">
-                {{ renderedTestPreview.body }}
-              </div>
-              <div
-                v-if="renderedTestPreview.actionUrl"
-                class="q-mt-sm text-primary text-weight-medium">
-                🔗 {{ renderedTestPreview.actionText || 'مشاهده' }} ({{ renderedTestPreview.actionUrl }})
+              <div class="bale-preview-box q-pa-md rounded-borders">
+                <div
+                  v-if="testDialog.selectedSchool?.logo"
+                  class="q-mb-sm">
+                  <q-img
+                    :src="testDialog.selectedSchool.logo"
+                    fit="contain"
+                    style="max-height: 140px; border-radius: 8px; background: #fff" />
+                </div>
+                <div class="text-weight-bold q-mb-sm">
+                  {{ renderedTestPreview.title }}
+                </div>
+                <div
+                  v-if="renderedTestPreview.schoolHeader"
+                  class="text-weight-bold q-mb-sm">
+                  {{ renderedTestPreview.schoolHeader }}
+                </div>
+                <div style="white-space: pre-line; line-height: 1.7">
+                  {{ renderedTestPreview.body }}
+                </div>
+                <div
+                  v-if="renderedTestPreview.actionUrl"
+                  class="q-mt-sm text-primary text-weight-medium">
+                  🔗 {{ renderedTestPreview.actionText || 'مشاهده' }} ({{ renderedTestPreview.actionUrl }})
+                </div>
               </div>
             </div>
           </div>
@@ -334,144 +362,146 @@
         </q-card-section>
 
         <q-card-section
-          class="q-gutter-y-md scroll"
+          class="q-pt-lg scroll"
           style="max-height: 75vh">
-          <div class="row q-col-gutter-sm">
-            <div class="col-12 col-sm-6">
-              <q-input
-                v-model="formDialog.form.title"
-                outlined
-                dense
-                label="عنوان قالب *"
-                placeholder="مثلاً: یادآوری شرکت در آزمون آنلاین" />
-            </div>
-            <div class="col-12 col-sm-6">
-              <q-input
-                v-model="formDialog.form.key"
-                outlined
-                dense
-                label="کلید یکتا (انگلیسی) *"
-                placeholder="مثلاً: exam_reminder"
-                :readonly="formDialog.isEdit && formDialog.form.is_system && !formDialog.form.school_id"
-                hint="فقط حروف کوچک انگلیسی، اعداد، _ و -" />
-            </div>
-            <div class="col-12 col-sm-6">
-              <form-builder-select-school
-                v-model:value="formDialog.form.school_id"
-                label="مدرسه (خالی = پیش‌فرض سیستم)"
-                outlined
-                dense
-                clearable />
-            </div>
-            <div class="col-12 col-sm-3">
-              <q-select
-                v-model="formDialog.form.channel"
-                outlined
-                dense
-                emit-value
-                map-options
-                label="کانال"
-                :options="[{ label: 'بله (Bale)', value: 'bale' }]" />
-            </div>
-            <div class="col-12 col-sm-3 row items-center">
-              <q-toggle
-                v-model="formDialog.form.is_active"
-                label="قالب فعال است"
-                color="positive" />
-            </div>
-            <div class="col-12">
-              <q-input
-                v-model="formDialog.form.description"
-                outlined
-                dense
-                label="توضیحات کاربرد قالب" />
-            </div>
-            <div class="col-12">
-              <q-input
-                v-model="formDialog.form.message_title"
-                outlined
-                dense
-                label="تیتر پیام در بله"
-                placeholder="مثلاً: یادآوری آزمون آنلاین" />
-            </div>
-            <div class="col-12">
-              <q-input
-                v-model="formDialog.form.body"
-                outlined
-                type="textarea"
-                rows="5"
-                label="متن پیام *"
-                hint="برای قراردادن متغیر از فرمت {variable_key} استفاده کنید" />
-            </div>
-            <div class="col-12 col-sm-5">
-              <q-input
-                v-model="formDialog.form.action_text"
-                outlined
-                dense
-                label="متن دکمه / لینک (اختیاری)" />
-            </div>
-            <div class="col-12 col-sm-7">
-              <q-input
-                v-model="formDialog.form.action_url_template"
-                outlined
-                dense
-                label="الگوی لینک (اختیاری)"
-                placeholder="مثلاً: {action_url}" />
-            </div>
-          </div>
-
-          <q-separator />
-
-          <div>
-            <div class="row items-center justify-between q-mb-sm">
-              <div class="text-subtitle2 text-weight-bold">
-                متغیرهای متنی قالب
+          <div class="q-gutter-y-md">
+            <div class="row q-col-gutter-sm">
+              <div class="col-12 col-sm-6">
+                <q-input
+                  v-model="formDialog.form.title"
+                  outlined
+                  dense
+                  label="عنوان قالب *"
+                  placeholder="مثلاً: یادآوری شرکت در آزمون آنلاین" />
               </div>
-              <q-btn
-                flat
-                dense
-                color="primary"
-                icon="add"
-                label="افزودن متغیر"
-                @click="addVariableRow" />
-            </div>
-
-            <div
-              v-for="(variable, index) in formDialog.form.variables"
-              :key="index"
-              class="row q-col-gutter-sm items-center q-mb-xs">
+              <div class="col-12 col-sm-6">
+                <q-input
+                  v-model="formDialog.form.key"
+                  outlined
+                  dense
+                  label="کلید یکتا (انگلیسی) *"
+                  placeholder="مثلاً: exam_reminder"
+                  :readonly="formDialog.isEdit && formDialog.form.is_system && !formDialog.form.school_id"
+                  hint="فقط حروف کوچک انگلیسی، اعداد، _ و -" />
+              </div>
+              <div class="col-12 col-sm-6">
+                <form-builder-select-school
+                  v-model:value="formDialog.form.school_id"
+                  label="مدرسه (خالی = پیش‌فرض سیستم)"
+                  outlined
+                  dense
+                  clearable />
+              </div>
               <div class="col-12 col-sm-3">
-                <q-input
-                  v-model="variable.key"
+                <q-select
+                  v-model="formDialog.form.channel"
                   outlined
                   dense
-                  label="کلید متغیر"
-                  placeholder="student_name" />
+                  emit-value
+                  map-options
+                  label="کانال"
+                  :options="[{ label: 'بله (Bale)', value: 'bale' }]" />
               </div>
-              <div class="col-12 col-sm-4">
+              <div class="col-12 col-sm-3 row items-center">
+                <q-toggle
+                  v-model="formDialog.form.is_active"
+                  label="قالب فعال است"
+                  color="positive" />
+              </div>
+              <div class="col-12">
                 <q-input
-                  v-model="variable.label"
+                  v-model="formDialog.form.description"
                   outlined
                   dense
-                  label="عنوان فارسی"
-                  placeholder="نام دانش‌آموز" />
+                  label="توضیحات کاربرد قالب" />
               </div>
-              <div class="col-10 col-sm-4">
+              <div class="col-12">
                 <q-input
-                  v-model="variable.example"
+                  v-model="formDialog.form.message_title"
                   outlined
                   dense
-                  label="مقدار نمونه (برای تست)"
-                  placeholder="علی رضایی" />
+                  label="تیتر پیام در بله"
+                  placeholder="مثلاً: یادآوری آزمون آنلاین" />
               </div>
-              <div class="col-2 col-sm-1 row justify-center">
+              <div class="col-12">
+                <q-input
+                  v-model="formDialog.form.body"
+                  outlined
+                  type="textarea"
+                  rows="5"
+                  label="متن پیام *"
+                  hint="برای قراردادن متغیر از فرمت {variable_key} استفاده کنید" />
+              </div>
+              <div class="col-12 col-sm-5">
+                <q-input
+                  v-model="formDialog.form.action_text"
+                  outlined
+                  dense
+                  label="متن دکمه / لینک (اختیاری)" />
+              </div>
+              <div class="col-12 col-sm-7">
+                <q-input
+                  v-model="formDialog.form.action_url_template"
+                  outlined
+                  dense
+                  label="الگوی لینک (اختیاری)"
+                  placeholder="مثلاً: {action_url}" />
+              </div>
+            </div>
+
+            <q-separator />
+
+            <div>
+              <div class="row items-center justify-between q-mb-sm">
+                <div class="text-subtitle2 text-weight-bold">
+                  متغیرهای متنی قالب
+                </div>
                 <q-btn
                   flat
-                  round
                   dense
-                  color="negative"
-                  icon="delete"
-                  @click="removeVariableRow(index)" />
+                  color="primary"
+                  icon="add"
+                  label="افزودن متغیر"
+                  @click="addVariableRow" />
+              </div>
+
+              <div
+                v-for="(variable, index) in formDialog.form.variables"
+                :key="index"
+                class="row q-col-gutter-sm items-center q-mb-xs">
+                <div class="col-12 col-sm-3">
+                  <q-input
+                    v-model="variable.key"
+                    outlined
+                    dense
+                    label="کلید متغیر"
+                    placeholder="student_name" />
+                </div>
+                <div class="col-12 col-sm-4">
+                  <q-input
+                    v-model="variable.label"
+                    outlined
+                    dense
+                    label="عنوان فارسی"
+                    placeholder="نام دانش‌آموز" />
+                </div>
+                <div class="col-10 col-sm-4">
+                  <q-input
+                    v-model="variable.example"
+                    outlined
+                    dense
+                    label="مقدار نمونه (برای تست)"
+                    placeholder="علی رضایی" />
+                </div>
+                <div class="col-2 col-sm-1 row justify-center">
+                  <q-btn
+                    flat
+                    round
+                    dense
+                    color="negative"
+                    icon="delete"
+                    @click="removeVariableRow(index)" />
+                </div>
               </div>
             </div>
           </div>
@@ -509,9 +539,11 @@ import {
   type MessageTemplateType,
   type MessageTemplateVariable
 } from 'src/repositories/messageTemplate'
+import SchoolAPI, { type SchoolType } from 'src/repositories/school'
 import FormBuilderSelectSchool from 'src/components/controls/formBuilderCustomInput/FormBuilderSelectSchool.vue'
 
 const $q = useQuasar()
+const schoolAPI = new SchoolAPI()
 
 const loading = ref(false)
 const templates = ref<MessageTemplateType[]>([])
@@ -554,12 +586,16 @@ const testDialog = reactive<{
   sending: boolean
   template: MessageTemplateType | null
   adminUserId: number | null
+  schoolId: number | null
+  selectedSchool: SchoolType | null
   variables: Record<string, string>
 }>({
   open: false,
   sending: false,
   template: null,
   adminUserId: null,
+  schoolId: null,
+  selectedSchool: null,
   variables: {}
 })
 
@@ -633,7 +669,8 @@ function replacePlaceholders (text: string | null | undefined, vars: Record<stri
   if (!text) {
     return ''
   }
-  return text.replace(/\{\{?([a-zA-Z0-9_]+)\}?\}/g, (full, key: string) => {
+  const normalized = text.replace(/\\r\\n|\\n/g, '\n')
+  return normalized.replace(/\{\{?([a-zA-Z0-9_]+)\}?\}/g, (full, key: string) => {
     const val = vars[key]
     return val !== undefined && val !== '' ? val : full
   })
@@ -642,13 +679,21 @@ function replacePlaceholders (text: string | null | undefined, vars: Record<stri
 const renderedTestPreview = computed(() => {
   const tpl = testDialog.template
   if (!tpl) {
-    return { title: '', body: '', actionText: '', actionUrl: '' }
+    return { title: '', schoolHeader: '', body: '', actionText: '', actionUrl: '' }
   }
+  const schoolName = testDialog.selectedSchool?.name || ''
+  const previewVars = {
+    ...testDialog.variables,
+    ...(schoolName && !testDialog.variables.school_name ? { school_name: schoolName } : {})
+  }
+  const rawTitle = tpl.message_title || tpl.title
+  const hasSchoolPlaceholder = rawTitle.includes('{school_name}') || tpl.body.includes('{school_name}')
   return {
-    title: replacePlaceholders(tpl.message_title || tpl.title, testDialog.variables),
-    body: replacePlaceholders(tpl.body, testDialog.variables),
-    actionText: replacePlaceholders(tpl.action_text, testDialog.variables),
-    actionUrl: replacePlaceholders(tpl.action_url_template, testDialog.variables)
+    title: replacePlaceholders(rawTitle, previewVars),
+    schoolHeader: schoolName && !hasSchoolPlaceholder ? `🏫 ${schoolName}` : '',
+    body: replacePlaceholders(tpl.body, previewVars),
+    actionText: replacePlaceholders(tpl.action_text, previewVars),
+    actionUrl: replacePlaceholders(tpl.action_url_template, previewVars)
   }
 })
 
@@ -690,6 +735,8 @@ async function fetchBaleAdmins () {
 
 function openTestSendDialog (template: MessageTemplateType) {
   testDialog.template = template
+  testDialog.schoolId = template.school_id ?? null
+  testDialog.selectedSchool = null
   testDialog.variables = {}
   for (const v of template.variables || []) {
     if (v.key) {
@@ -698,6 +745,25 @@ function openTestSendDialog (template: MessageTemplateType) {
   }
   testDialog.open = true
   void fetchBaleAdmins()
+  if (testDialog.schoolId) {
+    void onTestSchoolChange(testDialog.schoolId)
+  }
+}
+
+async function onTestSchoolChange (schoolId: number | null) {
+  if (!schoolId) {
+    testDialog.selectedSchool = null
+    return
+  }
+  try {
+    const school = await schoolAPI.get(schoolId, false)
+    testDialog.selectedSchool = school
+    if (school.name && 'school_name' in testDialog.variables) {
+      testDialog.variables.school_name = school.name
+    }
+  } catch {
+    testDialog.selectedSchool = null
+  }
 }
 
 async function submitTestSend () {
@@ -709,6 +775,7 @@ async function submitTestSend () {
   try {
     const response = await messageTemplateAPI.sendTest(testDialog.template.id, {
       admin_user_id: testDialog.adminUserId,
+      school_id: testDialog.schoolId,
       variables: testDialog.variables
     })
     if (response.sent) {
