@@ -94,10 +94,11 @@ async function uploadFile(client, localFilePath, remoteFilePath) {
   logStep(`Uploading ${chalk.yellow(localFilePath)} → ${chalk.yellow(remoteFilePath)}`);
 
   const fileSize = fs.statSync(localFilePath).size;
-  const progressBar = new ProgressBar('Uploading [:bar] :percent :etas', {
+  const totalMB = (fileSize / 1024 / 1024).toFixed(2);
+  const progressBar = new ProgressBar('Uploading [:bar] :percent | :uploadedMB/:totalMB MB | ETA: :etas', {
     width: 40,
-    complete: chalk.green('█'),
-    incomplete: chalk.gray('░'),
+    complete: '█',
+    incomplete: '░',
     total: fileSize,
     clear: true, // prevents extra newline output
   });
@@ -108,8 +109,15 @@ async function uploadFile(client, localFilePath, remoteFilePath) {
   const cleanBar = () => process.stdout.write('\r\x1b[K');
 
   client.trackProgress(info => {
-    uploadedBytes += info.bytes;
-    progressBar.tick(info.bytes);
+    // basic-ftp reports cumulative bytes for the current transfer in info.bytes
+    const delta = info.bytes - uploadedBytes;
+    if (delta > 0) {
+      uploadedBytes = info.bytes;
+      progressBar.tick(delta, {
+        uploadedMB: (uploadedBytes / 1024 / 1024).toFixed(2),
+        totalMB,
+      });
+    }
   });
 
   // 🛡️ ترفند نجات: فعال‌سازی TCP Keep-Alive روی سوکت کنترل basic-ftp
@@ -123,10 +131,13 @@ async function uploadFile(client, localFilePath, remoteFilePath) {
 
     // stop tracking and clean the bar
     client.trackProgress();
+    if (!progressBar.complete) {
+      progressBar.terminate();
+    }
     cleanBar();
-    progressBar.interrupt(chalk.green('✔ Upload complete!'));
     logDone(`File upload completed — total uploaded: ${(uploadedBytes / 1024 / 1024).toFixed(2)} MB`);
   } catch (error) {
+    client.trackProgress();
     cleanBar();
     logError(`Error during file upload: ${error.message}`);
     throw error;
