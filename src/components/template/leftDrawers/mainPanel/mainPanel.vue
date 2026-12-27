@@ -98,11 +98,25 @@ const searchValue = ref('')
 const selectedSchool = ref(null)
 
 const allowedLinks = computed(() =>
-  topLinks.value.filter((link) => {
-    return !link.forRoles
-      ? true
-      : link.forRoles.some((role) => userManager.hasRole(userManager.me, role))
-  })
+  topLinks.value
+    .filter((link) => {
+      return !link.forRoles
+        ? true
+        : link.forRoles.some((role) => userManager.hasRole(userManager.me, role))
+    })
+    .map((link) => {
+      if (!link.child) {
+        return link
+      }
+      return {
+        ...link,
+        child: link.child.filter((child) =>
+          !child.forRoles
+            ? true
+            : child.forRoles.some((role) => userManager.hasRole(userManager.me, role))
+        )
+      }
+    })
 )
 const filterLinks = computed(() => {
   if (searchValue.value === null) {
@@ -218,7 +232,13 @@ const topLinks = ref<ListItemType[]>([
       { icon: '', title: 'ارسال پیام', route: { name: 'Panel.Message.Create' } },
       { icon: '', title: 'مشاهده پیام های ارسالی', route: { name: 'Panel.Message.Sent' } },
       { icon: '', title: 'مشاهده پیام های دریافتی', route: { name: 'Panel.Message.Received' } },
-      { icon: '', title: 'ارسال پیام بله', route: { name: 'Panel.Message.Bale' } }
+      { icon: '', title: 'ارسال پیام بله', route: { name: 'Panel.Message.Bale' } },
+      {
+        icon: '',
+        title: 'قالب پیام های آماده سیستمی',
+        forRoles: ['Admin'],
+        route: { name: 'Panel.Message.Templates' }
+      }
     ]
   },
   {
