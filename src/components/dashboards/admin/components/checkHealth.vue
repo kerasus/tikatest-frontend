@@ -1,62 +1,5 @@
 <template>
   <section class="health-panel">
-    <!-- هدر مانیتورینگ با المان‌های وضعیت و رفرش -->
-    <div class="section-heading row items-center justify-between q-mt-xl q-mb-md">
-      <div>
-        <div class="section-eyebrow">
-          <q-icon
-            name="monitor_heart"
-            size="18px"
-            class="heartbeat-icon" />
-          <span>مرکز مانیتورینگ زیرساخت تیکا‌تست</span>
-        </div>
-
-        <div class="section-title">
-          وضعیت سلامت و پایداری سرور
-        </div>
-      </div>
-
-      <div class="row items-center q-gutter-sm">
-        <!-- دکمه بهینه‌سازی سرور و پاکسازی/ساخت کش -->
-        <q-btn
-          round
-          flat
-          dense
-          color="amber-9"
-          icon="bolt"
-          :loading="optimizing"
-          class="optimize-btn"
-          @click="handleOptimize">
-          <q-tooltip class="bg-dark text-white">
-            بهینه‌سازی کش و کانفیگ لاراول (Optimize)
-          </q-tooltip>
-        </q-btn>
-
-        <!-- دکمه بروزرسانی وضعیت -->
-        <q-btn
-          flat
-          round
-          dense
-          color="primary"
-          icon="refresh"
-          :loading="loading"
-          class="refresh-btn"
-          @click="loadHealth">
-          <q-tooltip class="bg-dark text-white">بروزرسانی وضعیت</q-tooltip>
-        </q-btn>
-
-        <div
-          v-if="!loading && health"
-          class="health-status-badge"
-          :class="hasIssues ? 'badge-degraded' : 'badge-healthy'">
-          <span
-            class="status-dot"
-            :class="{ 'dot-red': hasIssues }" />
-          <span>{{ hasIssues ? `${issueResults.length} سرویس نیازمند اقدام فوری` : 'تمام سرویس‌ها پایدار' }}</span>
-        </div>
-      </div>
-    </div>
-
     <!-- بنر خطای ارتباط با API -->
     <transition name="fade">
       <div
@@ -81,35 +24,6 @@
             icon-right="refresh"
             :loading="loading"
             @click="loadHealth" />
-        </div>
-      </div>
-    </transition>
-
-    <!-- هشدار تجمیعی در بالای پنل -->
-    <transition name="fade">
-      <div
-        v-if="!errorMessage && hasIssues"
-        class="health-alert-box alert-warning q-pa-md q-mb-lg">
-        <div class="row items-start no-wrap">
-          <div class="alert-icon-wrap q-mr-md">
-            <q-icon
-              name="warning_amber"
-              size="26px" />
-          </div>
-          <div class="col">
-            <div class="text-subtitle2 text-weight-bolder text-negative q-mb-xs">
-              تعداد {{ issueResults.length }} هشدار سیستمی گزارش شده است:
-            </div>
-            <div class="issue-chips row wrap q-gutter-xs q-mt-xs">
-              <span
-                v-for="issue in issueResults"
-                :key="issue.name"
-                class="issue-chip">
-                <strong>{{ issue.label }}:</strong>
-                {{ issue.shortSummary || issue.notificationMessage }}
-              </span>
-            </div>
-          </div>
         </div>
       </div>
     </transition>
@@ -266,9 +180,7 @@
 </template>
 
 <script setup lang="ts">
-import { useQuasar } from 'quasar'
 import { computed, onMounted, ref } from 'vue'
-import DevAdminAPI from 'src/repositories/devAdmin'
 import DashboardAPI, {
   type HealthCheckResponse,
   type HealthCheckStatus,
@@ -281,20 +193,36 @@ interface MetaItem {
   value: string
 }
 
-const $q = useQuasar()
-const devAdminAPI = new DevAdminAPI()
+const emit = defineEmits<{
+  (
+    e: 'health-updated',
+    payload: {
+      loading: boolean
+      issueResults: StoredCheckResult[]
+      totalServices: number
+      errorMessage: string
+    }
+  ): void
+}>()
+
 const dashboardAPI = new DashboardAPI()
 
 const health = ref<HealthCheckResponse | null>(null)
 const loading = ref(true)
-const optimizing = ref(false)
 const errorMessage = ref('')
 
 const issueResults = computed(() => {
   return health.value?.storedCheckResults.filter((check) => check.status !== 'ok') ?? []
 })
 
-const hasIssues = computed(() => issueResults.value.length > 0)
+function emitHealthSummary () {
+  emit('health-updated', {
+    loading: loading.value,
+    issueResults: issueResults.value,
+    totalServices: health.value?.storedCheckResults.length ?? 0,
+    errorMessage: errorMessage.value
+  })
+}
 
 // مرتب‌سازی برای اینکه کارت‌های دارای خطا همیشه اول نمایش داده شوند و شاخص باشند
 const sortedCheckResults = computed<StoredCheckResult[]>(() => {
@@ -347,6 +275,7 @@ function getMetricProgress (check: StoredCheckResult): number {
 async function loadHealth () {
   loading.value = true
   errorMessage.value = ''
+  emitHealthSummary()
 
   try {
     health.value = await dashboardAPI.adminHealth()
@@ -356,51 +285,13 @@ async function loadHealth () {
     errorMessage.value = 'دریافت گزارش وضعیت سلامت سیستم با خطا مواجه شد. لطفاً ارتباط با سرور را بررسی کنید.'
   } finally {
     loading.value = false
+    emitHealthSummary()
   }
 }
 
-const handleOptimize = () => {
-  $q.dialog({
-    title: 'تأیید بهینه‌سازی سیستم',
-    message: 'آیا می‌خواهید کش‌های Route، Config و View مجدداً ساخته و بهینه‌سازی شوند؟',
-    cancel: {
-      label: 'انصراف',
-      flat: true,
-      color: 'grey-7'
-    },
-    ok: {
-      label: 'شروع Optimize',
-      color: 'amber-9',
-      unelevated: true
-    },
-    persistent: true
-  }).onOk(async () => {
-    optimizing.value = true
-    try {
-      const res = await devAdminAPI.runOptimize()
-
-      $q.notify({
-        type: 'positive',
-        message: res.message || 'سیستم با موفقیت بهینه‌سازی شد!',
-        caption: 'کانفیگ، روت‌ها و ویوها کش شدند.',
-        icon: 'check_circle',
-        position: 'top'
-      })
-
-      await loadHealth()
-    } catch (err: any) {
-      $q.notify({
-        type: 'negative',
-        message: 'خطا در بهینه‌سازی سرور!',
-        caption: err?.response?.data?.message || err.message,
-        icon: 'report_problem',
-        position: 'top'
-      })
-    } finally {
-      optimizing.value = false
-    }
-  })
-}
+defineExpose({
+  loadHealth
+})
 
 function checkThemeClass (status: HealthCheckStatus, name: string) {
   if (status === 'failed' || status === 'crashed') return 'card-alert-failed'
@@ -529,18 +420,6 @@ $success-color: #10b981;
 
   &:hover {
     transform: rotate(180deg);
-  }
-}
-
-.optimize-btn {
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  transition: all 0.25s ease;
-
-  &:hover {
-    background: rgba(245, 158, 11, 0.2);
-    box-shadow: 0 0 12px rgba(245, 158, 11, 0.35);
-    transform: rotate(12deg) scale(1.05);
   }
 }
 

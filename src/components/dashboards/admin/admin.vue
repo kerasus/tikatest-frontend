@@ -27,10 +27,19 @@
     <!-- بنر اصلی -->
     <admin-welcome-banner
       :response-time="responseTime"
+      :optimizing="optimizing"
+      :health-loading="healthSummary.loading"
+      :issue-results="healthSummary.issueResults"
+      :total-services="healthSummary.totalServices"
+      :health-error="healthSummary.errorMessage"
       @open-dev-modal="openDevModal"
-      @open-log-modal="showLogModal = true" />
+      @open-log-modal="showLogModal = true"
+      @optimize="handleOptimize"
+      @refresh-health="checkHealthRef?.loadHealth()" />
 
-    <check-health />
+    <check-health
+      ref="checkHealthRef"
+      @health-updated="onHealthUpdated" />
 
     <admin-stats
       :loading="loading"
@@ -44,18 +53,44 @@
 </template>
 
 <script setup lang="ts">
+import { useQuasar } from 'quasar'
 import { onMounted, ref } from 'vue'
-import DashboardAPI from 'src/repositories/dashboard'
+import DashboardAPI, { type StoredCheckResult } from 'src/repositories/dashboard'
+import DevAdminAPI from 'src/repositories/devAdmin'
 import CheckHealth from './components/checkHealth.vue'
 import AdminStats from './components/adminStats.vue'
 import AdminWelcomeBanner from './components/adminWelcomeBanner.vue'
 import LogViewerDialog from './components/logViewerDialog.vue'
 import DevOpsDialog from './components/devOpsDialog.vue'
 
+const $q = useQuasar()
 const dashboardAPI = new DashboardAPI()
+const devAdminAPI = new DevAdminAPI()
 
 const loading = ref(true)
+const optimizing = ref(false)
 const responseTime = ref<number | null>(null)
+const checkHealthRef = ref<InstanceType<typeof CheckHealth> | null>(null)
+const healthSummary = ref<{
+  loading: boolean
+  issueResults: StoredCheckResult[]
+  totalServices: number
+  errorMessage: string
+}>({
+  loading: true,
+  issueResults: [],
+  totalServices: 0,
+  errorMessage: ''
+})
+
+function onHealthUpdated (payload: {
+  loading: boolean
+  issueResults: StoredCheckResult[]
+  totalServices: number
+  errorMessage: string
+}) {
+  healthSummary.value = payload
+}
 
 const stats = ref({
   students: 0,
@@ -78,6 +113,49 @@ const showLogModal = ref(false)
 
 function openDevModal () {
   devOpsDialog.value?.open()
+}
+
+function handleOptimize () {
+  $q.dialog({
+    title: 'تأیید بهینه‌سازی سیستم',
+    message: 'آیا می‌خواهید کش‌های Route، Config و View مجدداً ساخته و بهینه‌سازی شوند؟',
+    cancel: {
+      label: 'انصراف',
+      flat: true,
+      color: 'grey-7'
+    },
+    ok: {
+      label: 'شروع Optimize',
+      color: 'amber-9',
+      unelevated: true
+    },
+    persistent: true
+  }).onOk(async () => {
+    optimizing.value = true
+    try {
+      const res = await devAdminAPI.runOptimize()
+
+      $q.notify({
+        type: 'positive',
+        message: res.message || 'سیستم با موفقیت بهینه‌سازی شد!',
+        caption: 'کانفیگ، روت‌ها و ویوها کش شدند.',
+        icon: 'check_circle',
+        position: 'top'
+      })
+
+      await checkHealthRef.value?.loadHealth()
+    } catch (err: any) {
+      $q.notify({
+        type: 'negative',
+        message: 'خطا در بهینه‌سازی سرور!',
+        caption: err?.response?.data?.message || err?.message,
+        icon: 'report_problem',
+        position: 'top'
+      })
+    } finally {
+      optimizing.value = false
+    }
+  })
 }
 
 onMounted(async () => {

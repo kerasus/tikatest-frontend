@@ -1,530 +1,587 @@
 <template>
-  <q-card class="dev-banner q-mb-md">
-    <!-- لایه‌های پس‌زمینه فنی -->
-    <div class="dev-banner-grid" />
-    <div class="dev-banner-glow glow-cyan" />
-    <div class="dev-banner-glow glow-emerald" />
-    <div class="dev-banner-scanline" />
+  <q-card
+    class="banner-command-card q-mb-md"
+    :class="overallStatus.cardClass">
+    <div class="command-card-noise" />
+    <div class="command-scanline" />
 
-    <q-card-section class="dev-banner-inner">
-      <!-- ردیف اصلی: اطلاعات هدر و رادار پایش -->
-      <div class="dev-banner-head row items-center justify-between no-wrap">
-        <!-- تگ‌های وضعیت و پرامپت ترمینال -->
-        <div class="row items-center q-gutter-x-sm">
-          <span class="terminal-prompt">
-            <span class="prompt-sym">&gt;_</span>
-            <span class="prompt-txt">sanjad-admin-console</span>
-            <span class="prompt-cursor" />
-          </span>
+    <q-card-section class="banner-inner">
+      <div class="row items-center justify-between q-col-gutter-md">
+        <!-- بخش راست: حلقه متحرک وضعیت + عنوان و اطلاعات واقعی -->
+        <div class="col-12 col-lg-auto">
+          <div class="row items-center no-wrap q-gutter-x-md">
+            <!-- حلقه متحرک وضعیت سلامت سرور -->
+            <div class="command-icon-display">
+              <div class="icon-orbit-ring" />
+              <div class="icon-ring-pulse" />
+              <q-spinner-orbit
+                v-if="healthLoading"
+                size="28px"
+                color="teal-3" />
+              <q-icon
+                v-else
+                :name="overallStatus.icon"
+                size="26px"
+                class="center-status-icon" />
+              <span class="icon-status-sub">{{ overallStatus.shortLabel }}</span>
+            </div>
 
-          <div class="dev-badge badge-live">
-            <span class="live-dot" />
-            <span class="text-weight-bold">LIVE</span>
-          </div>
+            <!-- عنوان و متریک‌های کاربردی -->
+            <div class="banner-meta">
+              <div class="banner-eyebrow">
+                <q-icon
+                  name="monitor_heart"
+                  size="14px" />
+                <span>داشبورد مدیریت سنجاد</span>
+              </div>
 
-          <div class="dev-badge badge-role gt-xs">
-            <q-icon
-              name="admin_panel_settings"
-              size="13px"
-              class="q-mr-xs" />
-            <span>Root Admin</span>
+              <h1 class="legend-title">
+                وضعیت سلامت و پایداری سرور
+              </h1>
+
+              <div class="banner-info-pills row wrap items-center q-gutter-xs">
+                <div class="mini-row">
+                  <q-icon
+                    name="calendar_today"
+                    size="12px"
+                    class="row-icon" />
+                  <span class="row-value">{{ todayLabel }}</span>
+                </div>
+
+                <div class="mini-row">
+                  <span class="live-pulse-dot" />
+                  <span class="row-label">پاسخ API:</span>
+                  <span
+                    v-if="responseTime !== null"
+                    class="row-value text-mono"
+                    dir="ltr">
+                    {{ responseTime }} ms
+                  </span>
+                  <q-spinner
+                    v-else
+                    size="11px"
+                    color="teal-3" />
+                  <q-tooltip class="bg-dark text-caption">
+                    {{ serverHealthLabel }}
+                  </q-tooltip>
+                </div>
+
+                <div
+                  v-if="!healthLoading && !healthError && totalServices > 0"
+                  class="mini-row"
+                  :class="hasIssues ? 'mini-row--alert' : 'mini-row--ok'">
+                  <q-icon
+                    :name="hasIssues ? 'warning_amber' : 'verified'"
+                    size="13px"
+                    class="row-icon" />
+                  <span class="row-value">
+                    {{ hasIssues ? `${issueResults.length} سرویس نیازمند اقدام فوری` : `تمام ${totalServices} سرویس پایدار` }}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- المان متحرک زنده: میکرو رادار پایش شبکه و تله‌متری هگز -->
-        <div class="dev-telemetry row items-center q-gutter-x-md">
-          <!-- جریان بایت‌های هگزادسیمال متحرک -->
-          <div class="hex-stream gt-sm">
-            <span class="hex-label">BUS:</span>
-            <span class="hex-bytes">{{ hexStream }}</span>
-          </div>
+        <!-- بخش چپ: دکمه‌های عملیاتی ادمین -->
+        <div class="col-12 col-lg-auto">
+          <div class="banner-actions row wrap items-center justify-end q-gutter-xs">
+            <q-btn
+              unelevated
+              no-caps
+              icon="refresh"
+              label="بروزرسانی وضعیت"
+              :loading="healthLoading"
+              class="cyber-action-btn btn-refresh"
+              @click="emit('refresh-health')">
+              <q-tooltip class="bg-dark text-caption">
+                بروزرسانی وضعیت سلامت سرویس‌های سرور
+              </q-tooltip>
+            </q-btn>
 
-          <!-- ویجت رادار پایش گرافیکی -->
-          <div
-            class="radar-widget"
-            title="Telemetry Active">
-            <div class="radar-ping-ring ring-1" />
-            <div class="radar-ping-ring ring-2" />
-            <div class="radar-sweep" />
-            <div class="radar-core" />
+            <q-btn
+              unelevated
+              no-caps
+              icon="terminal"
+              label="کنسول DevOps"
+              class="cyber-action-btn btn-devops"
+              @click="emit('open-dev-modal')">
+              <q-tooltip class="bg-dark text-caption">
+                اجرای فرمان‌های امن Artisan و پایش کانتینر
+              </q-tooltip>
+            </q-btn>
+
+            <q-btn
+              unelevated
+              no-caps
+              icon="receipt_long"
+              label="لاگ‌های سامانه"
+              class="cyber-action-btn btn-logs"
+              @click="emit('open-log-modal')">
+              <q-tooltip class="bg-dark text-caption">
+                مشاهده خطاهای لاراول و لاگ کوئری‌ها
+              </q-tooltip>
+            </q-btn>
+
+            <q-btn
+              unelevated
+              no-caps
+              icon="bolt"
+              label="بهینه‌سازی کش"
+              :loading="optimizing"
+              class="cyber-action-btn btn-optimize"
+              @click="emit('optimize')">
+              <q-tooltip class="bg-dark text-caption">
+                بهینه‌سازی کش و کانفیگ لاراول (Optimize)
+              </q-tooltip>
+            </q-btn>
           </div>
         </div>
       </div>
 
-      <!-- ردیف میانی: عنوان فشرده -->
-      <div class="dev-banner-mid row items-center justify-between q-my-xs">
-        <div class="banner-title-wrap">
-          <h1 class="banner-title">
-            داشبورد مدیریت <span class="highlight-cyan">سَـنـجـاد</span>
-            <span class="version-tag">v2.4-prod</span>
-          </h1>
-        </div>
-      </div>
-
-      <!-- ردیف پایینی: شاخص‌های فنی + دکمه‌های اکشن -->
-      <div class="dev-banner-foot row items-center justify-between q-col-gutter-y-sm">
-        <!-- متریک‌های مونو لاگ -->
-        <div class="system-metrics row items-center q-gutter-xs">
-          <div class="metric-pill">
+      <!-- نوار هشدارهای سیستمی در هدر -->
+      <transition name="fade">
+        <div
+          v-if="!healthError && hasIssues"
+          class="header-alert-strip q-mt-md">
+          <div class="row items-start no-wrap q-gutter-x-sm">
             <q-icon
-              name="speed"
-              size="13px"
-              class="text-cyan-4" />
-            <span class="metric-label">ping:</span>
-            <span
-              v-if="responseTime !== null"
-              class="metric-val text-cyan-3">
-              {{ responseTime }}ms
-            </span>
-            <q-spinner
-              v-else
-              size="11px"
-              color="cyan-3" />
-          </div>
+              name="warning_amber"
+              size="20px"
+              class="alert-strip-icon q-mt-xs" />
 
-          <div class="metric-pill">
-            <q-icon
-              :name="serverHealth.icon"
-              size="13px"
-              :class="serverHealth.className" />
-            <span class="metric-label">health:</span>
-            <span
-              class="metric-val"
-              :class="serverHealth.className">
-              {{ serverHealth.label }}
-            </span>
-          </div>
+            <div class="col">
+              <div class="alert-strip-title">
+                تعداد {{ issueResults.length }} هشدار سیستمی گزارش شده است:
+              </div>
 
-          <div class="metric-pill gt-xs">
-            <q-icon
-              name="lock"
-              size="12px"
-              class="text-emerald-4" />
-            <span class="metric-label">sanctum:</span>
-            <span class="metric-val text-emerald-3">active</span>
+              <div class="issue-chips row wrap q-gutter-xs q-mt-xs">
+                <span
+                  v-for="issue in issueResults"
+                  :key="issue.name"
+                  class="issue-chip">
+                  <strong>{{ issue.label }}:</strong>
+                  {{ issue.shortSummary || issue.notificationMessage }}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
-
-        <!-- دکمه‌های کامپکت و دارک دواپس و لاگ -->
-        <div class="banner-actions row items-center q-gutter-xs">
-          <q-btn
-            unelevated
-            no-caps
-            class="btn-dev btn-devops"
-            @click="emit('open-dev-modal')">
-            <q-icon
-              name="terminal"
-              size="14px"
-              class="q-mr-xs" />
-            <span>کنسول DevOps</span>
-            <span class="btn-safe-pill">SAFE</span>
-            <q-tooltip class="bg-dark text-caption">اجرای فرمان‌های امن Artisan و پایش کانتینر</q-tooltip>
-          </q-btn>
-
-          <q-btn
-            unelevated
-            no-caps
-            class="btn-dev btn-logs"
-            @click="emit('open-log-modal')">
-            <q-icon
-              name="receipt_long"
-              size="14px"
-              class="q-mr-xs" />
-            <span>لاگ‌های سامانه</span>
-            <q-tooltip class="bg-dark text-caption">مشاهده خطاهای لاراول و لاگ کوئری‌ها</q-tooltip>
-          </q-btn>
-        </div>
-      </div>
+      </transition>
     </q-card-section>
   </q-card>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed } from 'vue'
+import type { StoredCheckResult } from 'src/repositories/dashboard'
 
-const props = defineProps<{
-  responseTime: number | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    responseTime: number | null
+    optimizing?: boolean
+    healthLoading?: boolean
+    issueResults?: StoredCheckResult[]
+    totalServices?: number
+    healthError?: string
+  }>(),
+  {
+    optimizing: false,
+    healthLoading: false,
+    issueResults: () => [],
+    totalServices: 0,
+    healthError: ''
+  }
+)
 
 const emit = defineEmits<{
   (e: 'open-dev-modal'): void
   (e: 'open-log-modal'): void
+  (e: 'optimize'): void
+  (e: 'refresh-health'): void
 }>()
 
-const serverHealth = computed(() => {
-  if (props.responseTime === null) {
-    return { label: 'بررسی...', icon: 'sync', className: 'health-pending' }
-  }
+const hasIssues = computed(() => props.issueResults.length > 0)
 
-  if (props.responseTime <= 250) {
-    return { label: 'عالی', icon: 'bolt', className: 'health-excellent' }
-  }
+const todayLabel = computed(() =>
+  new Intl.DateTimeFormat('fa-IR', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  }).format(new Date())
+)
 
-  if (props.responseTime <= 700) {
-    return { label: 'پایدار', icon: 'check_circle', className: 'health-stable' }
-  }
-
-  return { label: 'کند', icon: 'warning', className: 'health-slow' }
+const serverHealthLabel = computed(() => {
+  if (props.responseTime === null) return 'در حال سنجش زمان پاسخ‌گویی...'
+  if (props.responseTime <= 250) return 'سرعت پاسخ‌دهی API عالی است'
+  if (props.responseTime <= 700) return 'سرعت پاسخ‌دهی API پایدار است'
+  return 'زمان پاسخ‌دهی API کندتر از حد معمول است'
 })
 
-// شبیه‌سازی جریان هگزادسیمال متحرک برای حس فنی زنده بودن سیستم
-const hexStream = ref('0x7F 0x45 0x4C 0x46')
-let hexInterval: ReturnType<typeof setInterval> | null = null
+const overallStatus = computed(() => {
+  if (props.healthLoading) {
+    return {
+      shortLabel: 'پایش...',
+      icon: 'sync',
+      cardClass: 'theme-pending'
+    }
+  }
 
-onMounted(() => {
-  const hexChars = ['3A', 'B4', '7F', 'C1', '90', 'E8', '00', 'FA', '5D', '4C']
-  hexInterval = setInterval(() => {
-    const b1 = hexChars[Math.floor(Math.random() * hexChars.length)]
-    const b2 = hexChars[Math.floor(Math.random() * hexChars.length)]
-    const b3 = hexChars[Math.floor(Math.random() * hexChars.length)]
-    const b4 = hexChars[Math.floor(Math.random() * hexChars.length)]
-    hexStream.value = `0x${b1} 0x${b2} 0x${b3} 0x${b4}`
-  }, 650)
-})
+  if (props.healthError) {
+    return {
+      shortLabel: 'خطای ارتباط',
+      icon: 'error_outline',
+      cardClass: 'theme-danger'
+    }
+  }
 
-onBeforeUnmount(() => {
-  if (hexInterval) clearInterval(hexInterval)
+  if (hasIssues.value) {
+    return {
+      shortLabel: `${props.issueResults.length} هشدار`,
+      icon: 'warning_amber',
+      cardClass: 'theme-warning'
+    }
+  }
+
+  return {
+    shortLabel: 'عملیاتی / سالم',
+    icon: 'verified_user',
+    cardClass: 'theme-healthy'
+  }
 })
 </script>
 
 <style lang="scss" scoped>
-.dev-banner {
+.banner-command-card {
+  --neon: #2dd4bf;
   position: relative;
   overflow: hidden;
-  border-radius: 14px;
-  background-color: #0a0f1d;
-  border: 1px solid rgba(56, 189, 248, 0.18);
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7);
+  border-radius: 24px;
   color: #e2e8f0;
+  background: linear-gradient(145deg, #181534 0%, #1f1943 55%, #131c36 100%);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow:
+    0 20px 45px -18px rgba(15, 10, 45, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.05) inset;
   isolation: isolate;
 }
 
-/* شبکه ماتریسی بسیار محو پس‌زمینه */
-.dev-banner-grid {
+.theme-pending {
+  --neon: #818cf8;
+}
+
+.theme-warning {
+  --neon: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.4);
+  background: linear-gradient(145deg, #251a1a 0%, #221936 55%, #14192e 100%);
+}
+
+.theme-danger {
+  --neon: #ef4444;
+  border-color: rgba(239, 68, 68, 0.45);
+  background: linear-gradient(145deg, #2a1222 0%, #20132b 55%, #151026 100%);
+}
+
+.command-card-noise {
   position: absolute;
   inset: 0;
-  opacity: 0.15;
-  background-size: 20px 20px;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-  mask-image: radial-gradient(ellipse at center, rgba(0, 0, 0, 1) 40%, transparent 80%);
+  opacity: 0.08;
   pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.9) 0.7px, transparent 0.7px);
+  background-size: 15px 15px;
 }
 
-/* هاله‌های نوری استاتیک مدرن */
-.dev-banner-glow {
-  position: absolute;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  filter: blur(55px);
-  pointer-events: none;
-  opacity: 0.22;
-}
-.glow-cyan {
-  top: -80px;
-  left: 20%;
-  background: #38bdf8;
-  animation: glowFloat 3s ease-in-out infinite alternate;
-}
-.glow-emerald {
-  bottom: -90px;
-  right: 15%;
-  background: #10b981;
-  animation: glowFloat 2s ease-in-out infinite alternate-reverse;
-}
-
-/* خط اسکن عمودی ملایم */
-.dev-banner-scanline {
+.command-scanline {
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    rgba(56, 189, 248, 0.04) 50%,
-    transparent 100%
-  );
-  animation: scanlineSweep 2s linear infinite;
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.04) 48%, transparent 52%);
+  background-size: 100% 220%;
+  animation: radarScan 5.5s linear infinite;
 }
 
-.dev-banner-inner {
+.banner-inner {
   position: relative;
   z-index: 2;
-  padding: 14px 18px !important;
+  padding: 18px 22px;
 }
 
-/* بخش هدر و پرامپت ترمینالی */
-.terminal-prompt {
-  display: inline-flex;
-  align-items: center;
-  font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
-  font-size: 11px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(15, 23, 42, 0.8);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  direction: ltr;
-
-  .prompt-sym {
-    color: #10b981;
-    font-weight: 800;
-    margin-right: 5px;
-  }
-  .prompt-txt {
-    color: #94a3b8;
-  }
-  .prompt-cursor {
-    display: inline-block;
-    width: 6px;
-    height: 11px;
-    background: #38bdf8;
-    margin-left: 4px;
-    animation: cursorBlink 1s infinite;
-  }
-}
-
-.dev-badge {
-  display: inline-flex;
-  align-items: center;
-  font-size: 10.5px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  line-height: 1;
-}
-
-.badge-live {
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.35);
-  color: #34d399;
-  font-family: ui-monospace, monospace;
-
-  .live-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #10b981;
-    margin-right: 6px;
-    box-shadow: 0 0 8px #10b981;
-    animation: livePulse 1.6s infinite;
-  }
-}
-
-.badge-role {
-  background: rgba(148, 163, 184, 0.08);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  color: #cbd5e1;
-}
-
-/* رادار پایش گرافیکی زنده */
-.hex-stream {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 10px;
-  color: #64748b;
-  direction: ltr;
-
-  .hex-label {
-    color: #38bdf8;
-    margin-right: 4px;
-    font-weight: 700;
-  }
-  .hex-bytes {
-    color: #94a3b8;
-    letter-spacing: 0.5px;
-  }
-}
-
-.radar-widget {
+/* حلقه وضعیت متحرک هم‌استایل کارت‌های سلامت */
+.command-icon-display {
   position: relative;
-  width: 28px;
-  height: 28px;
+  flex-shrink: 0;
+  width: 82px;
+  height: 82px;
   border-radius: 50%;
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  background: rgba(15, 23, 42, 0.6);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-}
+  background: radial-gradient(circle at center, rgba(45, 212, 191, 0.12) 0%, rgba(15, 23, 42, 0.74) 100%);
+  box-shadow:
+    0 0 18px rgba(15, 23, 42, 0.45),
+    inset 0 0 14px rgba(255, 255, 255, 0.04);
+  color: var(--neon);
 
-.radar-sweep {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 65%, rgba(56, 189, 248, 0.55) 100%);
-  animation: radarSpin 2.4s linear infinite;
-}
-
-.radar-core {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #38bdf8;
-  box-shadow: 0 0 6px #38bdf8;
-  position: relative;
-  z-index: 2;
-}
-
-.radar-ping-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1px solid #38bdf8;
-  animation: pingOut 2.4s cubic-bezier(0, 0.2, 0.8, 1) infinite;
-}
-.ring-2 {
-  animation-delay: 1.2s;
-}
-
-/* عنوان داشبورد */
-.banner-title {
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: #f8fafc;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  .highlight-cyan {
-    color: #38bdf8;
-    text-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+  .icon-orbit-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px dashed var(--neon);
+    opacity: 0.55;
+    animation: orbitSpin 18s linear infinite;
+    pointer-events: none;
   }
 
-  .version-tag {
-    font-family: ui-monospace, monospace;
-    font-size: 9.5px;
-    font-weight: 600;
-    color: #64748b;
-    background: rgba(15, 23, 42, 0.8);
-    border: 1px solid rgba(148, 163, 184, 0.18);
-    padding: 2px 6px;
-    border-radius: 4px;
-    vertical-align: middle;
+  .icon-ring-pulse {
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 1px solid var(--neon);
+    opacity: 0.25;
+    animation: ringPulse 2.6s ease-out infinite;
+    pointer-events: none;
+  }
+
+  .center-status-icon {
+    filter: drop-shadow(0 0 8px var(--neon));
+  }
+
+  .icon-status-sub {
+    font-size: 8.5px;
+    font-weight: 800;
+    margin-top: 3px;
+    color: #f1f5f9;
+    opacity: 0.92;
   }
 }
 
-/* شاخص‌های فنی (Pills) */
-.metric-pill {
+.banner-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 11px;
-  padding: 3px 9px;
-  border-radius: 6px;
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.15);
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.65);
+  margin-bottom: 2px;
+}
 
-  .metric-label {
-    color: #64748b;
-    font-size: 10px;
-    text-transform: lowercase;
+.legend-title {
+  margin: 0 0 8px;
+  color: var(--neon);
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.35;
+  text-shadow: 0 0 14px rgba(45, 212, 191, 0.22);
+}
+
+.mini-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+
+  .row-icon {
+    color: var(--neon);
   }
-  .metric-val {
-    font-weight: 700;
+
+  .row-label {
+    color: rgba(226, 232, 240, 0.65);
+    font-weight: 600;
+  }
+
+  .row-value {
+    color: #f8fafc;
+    font-weight: 800;
   }
 }
 
-.health-excellent { color: #34d399 !important; }
-.health-stable { color: #facc15 !important; }
-.health-slow { color: #f87171 !important; }
-.health-pending { color: #94a3b8 !important; }
+.mini-row--ok {
+  background: rgba(45, 212, 191, 0.08);
+  border-color: rgba(45, 212, 191, 0.26);
+}
 
-/* دکمه‌های اکشن به سبک Hacker / Dev */
-.btn-dev {
-  font-size: 11.5px;
-  padding: 5px 12px;
-  border-radius: 7px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
-  transition: all 0.2s ease;
+.mini-row--alert {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+
+  .row-value {
+    color: #fde68a;
+  }
+}
+
+.text-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.live-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--neon);
+  box-shadow: 0 0 8px var(--neon);
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+
+/* دکمه‌های عملیاتی */
+.cyber-action-btn {
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 13px;
+  transition: all 0.25s ease;
+}
+
+.btn-refresh {
+  background: rgba(129, 140, 248, 0.14);
+  border: 1px solid rgba(129, 140, 248, 0.42);
+  color: #e0e7ff;
+
+  &:hover {
+    background: rgba(129, 140, 248, 0.25);
+    border-color: #818cf8;
+    color: #ffffff;
+    box-shadow: 0 0 16px rgba(129, 140, 248, 0.3);
+    transform: translateY(-1px);
+  }
 }
 
 .btn-devops {
-  background: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  color: #bae6fd;
+  background: rgba(45, 212, 191, 0.14);
+  border: 1px solid rgba(45, 212, 191, 0.42);
+  color: #99f6e4;
 
   &:hover {
-    background: rgba(56, 189, 248, 0.22);
-    border-color: #38bdf8;
+    background: rgba(45, 212, 191, 0.24);
+    border-color: #2dd4bf;
     color: #ffffff;
-    box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+    box-shadow: 0 0 16px rgba(45, 212, 191, 0.3);
+    transform: translateY(-1px);
   }
-}
-
-.btn-safe-pill {
-  font-family: ui-monospace, monospace;
-  font-size: 8.5px;
-  font-weight: 800;
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
-  border: 1px solid rgba(16, 185, 129, 0.4);
-  padding: 1px 4px;
-  border-radius: 3px;
-  margin-right: 6px;
 }
 
 .btn-logs {
-  background: rgba(30, 41, 59, 0.7);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #e2e8f0;
 
   &:hover {
-    background: rgba(51, 65, 85, 0.9);
+    background: rgba(255, 255, 255, 0.12);
     border-color: rgba(148, 163, 184, 0.45);
     color: #ffffff;
+    transform: translateY(-1px);
   }
 }
 
-/* انیمیشن‌ها */
-@keyframes radarSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
+.btn-optimize {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  color: #fde68a;
 
-@keyframes pingOut {
-  0% { transform: scale(0.6); opacity: 0.9; }
-  100% { transform: scale(1.6); opacity: 0; }
-}
-
-@keyframes cursorBlink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-
-@keyframes livePulse {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
-  70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-}
-
-@keyframes scanlineSweep {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(100%); }
-}
-
-@keyframes glowFloat {
-  from { transform: translate(-20px, -80px) scale(0.8); }
-  to { transform: translate(25px, 15px) scale(2.8); }
-}
-
-@media (max-width: 600px) {
-  .dev-banner-foot {
-    flex-direction: column;
-    align-items: stretch;
+  &:hover {
+    background: rgba(245, 158, 11, 0.24);
+    border-color: #f59e0b;
+    color: #ffffff;
+    box-shadow: 0 0 16px rgba(245, 158, 11, 0.3);
+    transform: translateY(-1px);
   }
+}
+
+/* نوار هشدارهای سیستمی داخل هدر */
+.header-alert-strip {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.32);
+}
+
+.alert-strip-icon {
+  color: #fbbf24;
+  flex-shrink: 0;
+}
+
+.alert-strip-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.issue-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(251, 191, 36, 0.24);
+  font-size: 11px;
+  color: #f1f5f9;
+}
+
+@keyframes radarScan {
+  0% {
+    background-position: 0% -100%;
+  }
+  100% {
+    background-position: 0% 200%;
+  }
+}
+
+@keyframes orbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ringPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.45;
+  }
+  70% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+
+@keyframes pulseDot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+@media (max-width: 1439px) {
+  .banner-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 599px) {
   .banner-actions {
     width: 100%;
-    margin-top: 6px;
-    .btn-dev {
-      flex: 1;
-      justify-content: center;
+
+    .cyber-action-btn {
+      flex: 1 1 auto;
     }
-  }
-  .system-metrics {
-    justify-content: flex-start;
   }
 }
 </style>
