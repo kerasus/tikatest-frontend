@@ -95,28 +95,35 @@ async function uploadFile(client, localFilePath, remoteFilePath) {
 
   const fileSize = fs.statSync(localFilePath).size;
   const totalMB = (fileSize / 1024 / 1024).toFixed(2);
-  const progressBar = new ProgressBar('Uploading [:bar] :percent | :uploadedMB/:totalMB MB | ETA: :etas', {
+  const progressBar = new ProgressBar('Uploading [:bar] :percent | :uploadedMB/:totalMB MB | ETA: :etas | :status', {
     width: 40,
     complete: '█',
     incomplete: '░',
     total: fileSize,
-    clear: true, // prevents extra newline output
+    clear: false,
   });
 
   let uploadedBytes = 0;
 
-  // prevent multiple newlines and color escape misalignment
-  const cleanBar = () => process.stdout.write('\r\x1b[K');
-
   client.trackProgress(info => {
     // basic-ftp reports cumulative bytes for the current transfer in info.bytes
-    const delta = info.bytes - uploadedBytes;
+    if (info.bytes <= uploadedBytes) return;
+    uploadedBytes = info.bytes;
+
+    // Hold at 99% (fileSize - 1) while TCP buffer flushes and server confirms completion
+    const targetCurr = uploadedBytes >= fileSize ? Math.max(0, fileSize - 1) : uploadedBytes;
+    const delta = targetCurr - progressBar.curr;
+    const tokens = {
+      uploadedMB: (Math.min(uploadedBytes, fileSize) / 1024 / 1024).toFixed(2),
+      totalMB,
+      status: uploadedBytes >= fileSize ? 'Finalizing on server...' : 'Uploading...',
+    };
+
     if (delta > 0) {
-      uploadedBytes = info.bytes;
-      progressBar.tick(delta, {
-        uploadedMB: (uploadedBytes / 1024 / 1024).toFixed(2),
-        totalMB,
-      });
+      progressBar.tick(delta, tokens);
+    }
+    if (uploadedBytes >= fileSize) {
+      progressBar.render(tokens, true);
     }
   });
 
@@ -129,20 +136,26 @@ async function uploadFile(client, localFilePath, remoteFilePath) {
   try {
     await client.uploadFrom(localFilePath, remoteFilePath);
 
-    // stop tracking and clean the bar
+    // stop tracking and complete the bar to 100%
     client.trackProgress();
-    if (!progressBar.complete) {
+    const remaining = fileSize - progressBar.curr;
+    if (remaining > 0) {
+      progressBar.tick(remaining, {
+        uploadedMB: totalMB,
+        totalMB,
+        status: 'Done',
+      });
+    } else if (!progressBar.complete) {
       progressBar.terminate();
     }
-    cleanBar();
     logDone(`File upload completed — total uploaded: ${(uploadedBytes / 1024 / 1024).toFixed(2)} MB`);
   } catch (error) {
     client.trackProgress();
-    cleanBar();
+    if (!progressBar.complete) {
+      process.stdout.write('\n');
+    }
     logError(`Error during file upload: ${error.message}`);
     throw error;
-  } finally {
-    cleanBar();
   }
 }
 
