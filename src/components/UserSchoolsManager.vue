@@ -174,7 +174,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted } from 'vue'
+import { ref, reactive, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { schoolUser } from 'src/repositories/schoolUser'
 import FormBuilderDate from 'src/components/controls/formBuilderCustomInput/FormBuilderDate.vue'
@@ -286,10 +286,19 @@ async function onSubmitNew () {
 }
 
 async function saveSchoolUser (item: UserSchoolPivoteType) {
+  const schoolUserId = item.pivot?.id
+  if (!schoolUserId) {
+    $q.notify({
+      type: 'negative',
+      message: 'شناسه ارتباط مدرسه و کاربر یافت نشد.'
+    })
+    return
+  }
+
   savingId.value = item.id ?? null
   try {
     const form = editForms.value[item.id!]
-    await schoolUser.update(item.id!, {
+    await schoolUser.update(schoolUserId, {
       personnel_code: form.personnel_code,
       is_active: form.is_active,
       joined_at: form.joined_at,
@@ -311,6 +320,15 @@ async function saveSchoolUser (item: UserSchoolPivoteType) {
 }
 
 function confirmDelete (item: UserSchoolPivoteType) {
+  const schoolUserId = item.pivot?.id
+  if (!schoolUserId) {
+    $q.notify({
+      type: 'negative',
+      message: 'شناسه ارتباط مدرسه و کاربر یافت نشد.'
+    })
+    return
+  }
+
   $q.dialog({
     title: 'تایید حذف',
     message: `مدرسه ${item?.name || item.id} از کاربر جدا شود؟`,
@@ -318,7 +336,7 @@ function confirmDelete (item: UserSchoolPivoteType) {
     persistent: true
   }).onOk(async () => {
     try {
-      await schoolUser.delete(item.id!)
+      await schoolUser.delete(schoolUserId)
       $q.notify({
         type: 'positive',
         message: 'مدرسه با موفقیت حذف شد.'
@@ -334,13 +352,7 @@ function confirmDelete (item: UserSchoolPivoteType) {
 }
 
 watch(() => props.schoolUsers, () => {
-  if (props.schoolUsers.length > 0) {
-    loadSchoolUsers()
-    initEditForms()
-  }
-}, { deep: true })
-
-onMounted(() => {
   loadSchoolUsers()
-})
+  initEditForms()
+}, { deep: true, immediate: true })
 </script>
