@@ -28,6 +28,7 @@
     <admin-welcome-banner
       :response-time="responseTime"
       :optimizing="optimizing"
+      :clearing-dns-cache="clearingDnsCache"
       :health-loading="healthSummary.loading"
       :issue-results="healthSummary.issueResults"
       :total-services="healthSummary.totalServices"
@@ -35,6 +36,7 @@
       @open-dev-modal="openDevModal"
       @open-log-modal="showLogModal = true"
       @optimize="handleOptimize"
+      @clear-dns-cache="handleClearDnsCache"
       @refresh-health="checkHealthRef?.loadHealth()" />
 
     <check-health
@@ -69,6 +71,7 @@ const devAdminAPI = new DevAdminAPI()
 
 const loading = ref(true)
 const optimizing = ref(false)
+const clearingDnsCache = ref(false)
 const responseTime = ref<number | null>(null)
 const checkHealthRef = ref<InstanceType<typeof CheckHealth> | null>(null)
 const healthSummary = ref<{
@@ -156,6 +159,34 @@ function handleOptimize () {
       optimizing.value = false
     }
   })
+}
+
+async function handleClearDnsCache () {
+  clearingDnsCache.value = true
+  try {
+    const res = await devAdminAPI.clearDnsCache()
+    const hostsCaption = res.cleared_hosts?.length
+      ? `دامنه‌ها: ${res.cleared_hosts.join('، ')}`
+      : undefined
+
+    $q.notify({
+      type: 'positive',
+      message: res.message || 'کش DNS با موفقیت پاک شد.',
+      caption: hostsCaption,
+      icon: 'dns',
+      position: 'top'
+    })
+  } catch (err: any) {
+    $q.notify({
+      type: 'negative',
+      message: 'خطا در پاک کردن کش DNS!',
+      caption: err?.response?.data?.message || err?.message,
+      icon: 'report_problem',
+      position: 'top'
+    })
+  } finally {
+    clearingDnsCache.value = false
+  }
 }
 
 onMounted(async () => {

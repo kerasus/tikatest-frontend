@@ -135,6 +135,19 @@
                 بهینه‌سازی کش و کانفیگ لاراول (Optimize)
               </q-tooltip>
             </q-btn>
+
+            <q-btn
+              unelevated
+              no-caps
+              icon="dns"
+              label="پاک کردن کش DNS"
+              :loading="clearingDnsCache"
+              class="cyber-action-btn btn-dns"
+              @click="emit('clear-dns-cache')">
+              <q-tooltip class="bg-dark text-caption">
+                پاک کردن دستی کش IP دامنه‌های خارجی
+              </q-tooltip>
+            </q-btn>
           </div>
         </div>
       </div>
@@ -180,6 +193,7 @@ const props = withDefaults(
   defineProps<{
     responseTime: number | null
     optimizing?: boolean
+    clearingDnsCache?: boolean
     healthLoading?: boolean
     issueResults?: StoredCheckResult[]
     totalServices?: number
@@ -187,6 +201,7 @@ const props = withDefaults(
   }>(),
   {
     optimizing: false,
+    clearingDnsCache: false,
     healthLoading: false,
     issueResults: () => [],
     totalServices: 0,
@@ -198,6 +213,7 @@ const emit = defineEmits<{
   (e: 'open-dev-modal'): void
   (e: 'open-log-modal'): void
   (e: 'optimize'): void
+  (e: 'clear-dns-cache'): void
   (e: 'refresh-health'): void
 }>()
 
@@ -489,6 +505,20 @@ const overallStatus = computed(() => {
     border-color: #f59e0b;
     color: #ffffff;
     box-shadow: 0 0 16px rgba(245, 158, 11, 0.3);
+    transform: translateY(-1px);
+  }
+}
+
+.btn-dns {
+  background: rgba(6, 182, 212, 0.14);
+  border: 1px solid rgba(6, 182, 212, 0.42);
+  color: #a5f3fc;
+
+  &:hover {
+    background: rgba(6, 182, 212, 0.24);
+    border-color: #06b6d4;
+    color: #ffffff;
+    box-shadow: 0 0 16px rgba(6, 182, 212, 0.3);
     transform: translateY(-1px);
   }
 }

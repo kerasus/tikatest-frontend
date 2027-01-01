@@ -89,6 +89,7 @@ export default class DevAdminAPI extends BaseAPI<null> {
     this.endpoints = {
       ...this.endpoints,
       runOptimize: '/admin/dev/run/optimize',
+      clearDnsCache: '/admin/dev/run/clear-dns-cache',
       run: '/admin/dev/run'
     }
   }
@@ -121,6 +122,14 @@ export default class DevAdminAPI extends BaseAPI<null> {
     const response: AxiosResponse<{ success: boolean; output: string; message: string }> =
         await this.getAxiosInstanceWithToken()
           .post(this.endpoints.runOptimize)
+
+    return response.data
+  }
+
+  async clearDnsCache (): Promise<{ message: string; cleared_hosts: string[] }> {
+    const response: AxiosResponse<{ message: string; cleared_hosts: string[] }> =
+      await this.getAxiosInstanceWithToken()
+        .post(this.endpoints.clearDnsCache)
 
     return response.data
   }
